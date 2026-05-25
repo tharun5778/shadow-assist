@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ShadowAssist - Companion</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Prevent zoom on input elements and scale nicely -->
+</head>
+<body class="mobile-body">
+  <div class="app-container" style="flex-grow: 1; display: flex; flex-direction: column;">
+    
+    <!-- Header -->
+    <header class="mobile-header">
+      <div class="logo-container">
+        <div class="logo-glow"></div>
+        <h1 style="font-size: 1.3rem;">ShadowAssist</h1>
+      </div>
+      <div id="connection-status" class="badge badge-disconnected">Offline</div>
+    </header>
+
+    <!-- Question Preview drawer -->
+    <div id="question-box" class="question-preview" style="display: none;">
+      <!-- Active Question Text will go here -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" style="text-align: center; margin: auto 0; padding: 2rem 1rem;">
+      <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;">📡</div>
+      <h2 style="font-size: 1.2rem; margin-bottom: 0.5rem; color: #fff;">Waiting for input...</h2>
+      <p style="font-size: 0.85rem; color: var(--text-muted); max-width: 280px; margin: 0 auto;">
+        Copy a coding problem on your Mac (Cmd+C) or tap the microphone below to dictate the interviewer's question.
+      </p>
+    </div>
+
+    <!-- Active Hints / Solution Container -->
+    <div id="solution-container" style="display: none; flex-grow: 1;">
+      
+      <!-- Time / Space Complexity -->
+      <section class="content-section">
+        <div class="complexity-box">
+          <div class="comp-badge">
+            <span class="label">Time Complexity</span>
+            <span class="val" id="time-complexity">O(N)</span>
+          </div>
+          <div class="comp-badge">
+            <span class="label">Space Complexity</span>
+            <span class="val" id="space-complexity">O(1)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Talking Points / Approach -->
+      <section class="glass-card content-section" style="padding: 1.25rem;">
+        <h2 class="card-title">Optimal Approach</h2>
+        <ul class="approach-list" id="approach-points">
+          <li>Use Two-Pointer approach from left and right.</li>
+          <li>Initialize variables left = 0, right = length - 1.</li>
+          <li>Adjust pointers based on sum matching target value.</li>
+        </ul>
+      </section>
+
+      <!-- Code Snippet -->
+      <section class="content-section">
+        <div class="code-container">
+          <div class="code-header">
+            <button id="btn-type" class="pill" style="background: rgba(139, 92, 246, 0.15); color: #c084fc; border-color: rgba(139, 92, 246, 0.3); font-weight: 600; padding: 0.25rem 0.6rem; font-size: 0.725rem;">✍️ Auto-Type Code</button>
+            <div class="lang-selector-pills" id="lang-pills">
+              <button class="pill active" data-lang="python">PY</button>
+              <button class="pill" data-lang="javascript">JS</button>
+              <button class="pill" data-lang="cpp">C++</button>
+              <button class="pill" data-lang="java">JV</button>
+            </div>
+          </div>
+          <pre class="code-box"><code id="code-content"># Loading code...</code></pre>
+        </div>
+      </section>
+
+      <!-- Interviewer Follow-ups -->
+      <section class="glass-card content-section" style="padding: 1.25rem;">
+        <h2 class="card-title">Interviewer Q&A / Follow-ups</h2>
+        <ul class="approach-list" id="follow-up-points" style="font-size: 0.9rem;">
+          <li>Q: What if the array is unsorted? -> Ans: We would need a hash map for O(N) time and O(N) space, or sort it in O(N log N) first.</li>
+        </ul>
+      </section>
+
+    </div>
+
+    <!-- Status Indicators & Transcription Text Overlay -->
+    <div id="transcript-overlay" style="display: none; background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 12px; padding: 0.75rem; margin-bottom: 1rem; font-size: 0.85rem; font-style: italic; color: #c084fc;">
+      Listening: "..."
+    </div>
+
+    <!-- Action Bar (Mic, Camera, and Clear State) -->
+    <div class="mobile-action-bar">
+      <button id="btn-mic" class="btn-action btn-action-mic" style="flex: 1.2;">
+        <span class="icon">🎙️</span> <span id="mic-text">Listen</span>
+      </button>
+      <button id="btn-camera" class="btn-action btn-action-mic" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-neon); border-color: rgba(16, 185, 129, 0.3); flex: 1.2;">
+        <span class="icon">📷</span> <span id="camera-text">Photo</span>
+      </button>
+      <input type="file" id="camera-input" accept="image/*" capture="environment" style="display: none;">
+      <button id="btn-clear" class="btn-action btn-action-clear" style="flex: 0.8;">
+        <span class="icon">🗑️</span> Clear
+      </button>
+    </div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

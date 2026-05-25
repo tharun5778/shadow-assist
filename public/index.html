@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShadowAssist - Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Load QRCode library from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4FLHynhXB8G4yfgKFrKkbzXgElTCofOPG015IQ5MCG36tRYg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+  <div class="app-container">
+    <header>
+      <div class="logo-container">
+        <div class="logo-glow"></div>
+        <h1>ShadowAssist Setup</h1>
+      </div>
+      <div id="connection-status" class="badge badge-disconnected">Disconnected</div>
+    </header>
+
+    <main class="dashboard-grid">
+      <!-- Settings Panel -->
+      <section class="glass-card">
+        <h2 class="card-title" style="border: none; margin-bottom: 1.5rem; font-size: 1.2rem; color: #fff;">System Settings</h2>
+        
+        <form id="settings-form">
+          <div class="form-group">
+            <label for="api-key">Gemini API Key</label>
+            <div class="input-glow-wrapper">
+              <input type="password" id="api-key" placeholder="Enter your Gemini API key...">
+            </div>
+            <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+              Keys are stored locally in your workspace `.env` file.
+            </p>
+          </div>
+
+          <div class="form-group">
+            <label>Clipboard Monitoring</label>
+            <div class="options-selector" id="clipboard-selector">
+              <div class="option-card selected" data-value="true">
+                <h3>Auto-Watch</h3>
+                <p>Polls macOS clipboard (Cmd+C)</p>
+              </div>
+              <div class="option-card" data-value="false">
+                <h3>Manual Only</h3>
+                <p>Only solves typed/sent queries</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Stealth Console Camouflage Theme</label>
+            <div class="options-selector" id="stealth-selector">
+              <div class="option-card selected" data-value="console">
+                <h3>Compiler Logs</h3>
+                <p>Vite/TS build log style</p>
+              </div>
+              <div class="option-card" data-value="db">
+                <h3>DB Queries</h3>
+                <p>Prisma / DB logs style</p>
+              </div>
+              <div class="option-card" data-value="webpack">
+                <h3>Webpack</h3>
+                <p>Standard builder logs</p>
+              </div>
+              <div class="option-card" data-value="none">
+                <h3>Hidden</h3>
+                <p>Invisible desktop window</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="default-lang">Default Programming Language</label>
+            <div class="input-glow-wrapper">
+              <select id="default-lang">
+                <option value="python">Python</option>
+                <option value="javascript">JavaScript / TypeScript</option>
+                <option value="cpp">C++</option>
+                <option value="java">Java</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary">Save & Apply Configuration</button>
+        </form>
+
+        <div class="console-logs-wrapper">
+          <h3 style="font-size: 0.85rem; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 0.5rem;">System Output Logs</h3>
+          <div class="console-box" id="system-console">
+            <div class="console-line"><span class="time">--:--:--</span> <span class="src src-system">[system]</span> Ready to start connection...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sync Panel & Sandbox -->
+      <div style="display: flex; flex-direction: column; gap: 2rem;">
+        <!-- Mobile Sync Box -->
+        <section class="glass-card">
+          <h2 class="card-title" style="border: none; margin-bottom: 1.5rem; font-size: 1.2rem; color: #fff;">Mobile Companion Sync</h2>
+          <div class="qr-container">
+            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.5rem;">
+              Scan the QR code to open the companion app on your phone. Make sure both devices are on the same Wi-Fi network.
+            </p>
+            <div class="qr-box" id="qrcode">
+              <!-- QR Code generated here -->
+              <div style="color: black; font-size: 0.8rem; padding: 2rem; text-align: center;">Generating QR Code...</div>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Local Address:</p>
+            <a id="companion-link" href="#" target="_blank" class="ip-address">http://localhost:3000/mobile.html</a>
+          </div>
+        </section>
+
+        <!-- Question Sandbox -->
+        <section class="glass-card">
+          <h2 class="card-title" style="border: none; margin-bottom: 1rem; font-size: 1.2rem; color: #fff;">Test Sandbox</h2>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+            Test the solver by typing a problem description here.
+          </p>
+          <div class="form-group">
+            <div class="input-glow-wrapper">
+              <textarea id="sandbox-input" rows="4" placeholder="e.g., Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target..."></textarea>
+            </div>
+          </div>
+          <button id="btn-sandbox-solve" class="btn-primary" style="background: linear-gradient(135deg, #10b981 0%, #3b82f6 100%); box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);">
+            Solve Question
+          </button>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Developer Terminal</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      background-color: #030303;
+      margin: 0;
+      padding: 10px;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="stealth-body">
+  <div class="stealth-terminal" id="terminal-screen">
+    <!-- Log lines appended here -->
+  </div>
+
+  <script>
+    // Configurable websocket address
+    const wsUrl = `ws://${window.location.host}`;
+    let socket;
+    let autoLogTimer;
+    let activeTheme = 'console';
+
+    const terminal = document.getElementById('terminal-screen');
+
+    // Startup templates based on active theme
+    const STARTUP_LOGS = {
+      console: [
+        { level: 'info', msg: 'vite v5.2.11 dev server running...' },
+        { level: 'info', msg: 'ready in 248ms.' },
+        { level: 'info', msg: '  > Local:    http://localhost:5173/' },
+        { level: 'info', msg: '  > Network:  use --host to expose' },
+        { level: 'debug', msg: 'configuring connection pool...' },
+        { level: 'info', msg: 'watching for file changes...' }
+      ],
+      db: [
+        { level: 'debug', msg: 'Prisma Client v5.12.0 initialized.' },
+        { level: 'debug', msg: 'Database connection pool size set to 20.' },
+        { level: 'info', msg: 'Migrations checked: all migrations applied.' },
+        { level: 'debug', msg: 'Running queries telemetry logger on port 5432...' }
+      ],
+      webpack: [
+        { level: 'info', msg: 'CleanWebpackPlugin: 0 files cleared.' },
+        { level: 'info', msg: 'webpack 5.91.0 compiled successfully in 1240 ms' },
+        { level: 'info', msg: 'Watching file changes...' }
+      ]
+    };
+
+    // Standard filler lines to scroll periodically
+    const FILLER_LOGS = {
+      console: [
+        { level: 'debug', msg: 'garbage collection executed in 4.2ms' },
+        { level: 'info', msg: 'hmr update in 12ms (src/components/button.tsx)' },
+        { level: 'debug', msg: 'WebSocket channel connected' },
+        { level: 'info', msg: 'vite client connected' }
+      ],
+      db: [
+        { level: 'debug', msg: 'SELECT 1 FROM "User" LIMIT 1' },
+        { level: 'debug', msg: 'connection pool ping success (took 1.2ms)' },
+        { level: 'info', msg: 'Vacuum process executed on database "production"' }
+      ],
+      webpack: [
+        { level: 'info', msg: 'hash: f29d81d20cf4c3' },
+        { level: 'debug', msg: 'asset optimization: 4 modules optimized' }
+      ]
+    };
+
+    function appendLine(level, msg) {
+      const time = new Date().toLocaleTimeString();
+      const div = document.createElement('div');
+      div.className = 'stealth-line';
+      
+      let formattedText = '';
+      if (activeTheme === 'console') {
+        const uppercaseLvl = level.toUpperCase();
+        const colorClass = level === 'info' ? 'info' : (level === 'warn' ? 'warn' : 'debug');
+        formattedText = `<span class="log-timestamp">[${time}]</span> <span class="log-tag ${colorClass}">[vite] [${uppercaseLvl}]</span> ${msg}`;
+      } else if (activeTheme === 'db') {
+        const tag = level === 'warn' ? 'PRISMA_WARN' : 'PRISMA_INFO';
+        const colorClass = level === 'warn' ? 'warn' : 'info';
+        formattedText = `<span class="log-timestamp">[${time}]</span> <span class="log-tag ${colorClass}">${tag}</span> ${msg}`;
+      } else if (activeTheme === 'webpack') {
+        formattedText = `<span class="log-timestamp">[${time}]</span> webpack: ${msg}`;
+      }
+
+      div.innerHTML = formattedText;
+      terminal.appendChild(div);
+      
+      // Auto scroll to bottom
+      terminal.scrollTop = terminal.scrollHeight;
+
+      // Keep screen lean
+      while (terminal.childElementCount > 40) {
+        terminal.removeChild(terminal.firstChild);
+      }
+    }
+
+    function initTheme(themeName) {
+      activeTheme = themeName;
+      document.body.className = `stealth-body ${themeName}-theme`;
+      terminal.innerHTML = '';
+      
+      if (themeName === 'none') {
+        clearInterval(autoLogTimer);
+        return;
+      }
+
+      // Add startup logs
+      const startLogs = STARTUP_LOGS[themeName] || STARTUP_LOGS.console;
+      startLogs.forEach(log => {
+        appendLine(log.level, log.msg);
+      });
+
+      // Start periodic filler log script to simulate realism
+      clearInterval(autoLogTimer);
+      autoLogTimer = setInterval(() => {
+        const fillers = FILLER_LOGS[themeName] || FILLER_LOGS.console;
+        const randomLog = fillers[Math.floor(Math.random() * fillers.length)];
+        appendLine(randomLog.level, randomLog.msg);
+      }, 15000 + Math.random() * 10000); // Scroll every 15-25s
+    }
+
+    function connectWebSocket() {
+      socket = new WebSocket(wsUrl);
+
+      socket.onopen = () => {
+        console.log('Connected to server websocket');
+      };
+
+      socket.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        
+        if (data.type === 'init') {
+          initTheme(data.state.stealthMode);
+          if (data.state.lastAnswer && data.state.lastAnswer.stealthLogs) {
+            appendSolutionLogs(data.state.lastAnswer.stealthLogs);
+          }
+        }
+        else if (data.type === 'settings_update') {
+          if (data.settings.stealthMode !== undefined && data.settings.stealthMode !== activeTheme) {
+            initTheme(data.settings.stealthMode);
+          }
+        }
+        else if (data.type === 'solution') {
+          if (data.solution && data.solution.stealthLogs) {
+            appendSolutionLogs(data.solution.stealthLogs);
+          }
+        }
+        else if (data.type === 'clear') {
+          initTheme(activeTheme);
+        }
+      };
+
+      socket.onclose = () => {
+        console.log('WebSocket closed. Reconnecting in 3s...');
+        setTimeout(connectWebSocket, 3000);
+      };
+    }
+
+    function appendSolutionLogs(logs) {
+      // Print file changes logs before hints to look like natural build response
+      if (activeTheme === 'console') {
+        appendLine('info', 'file change detected: src/utils/core.ts');
+      } else if (activeTheme === 'db') {
+        appendLine('debug', 'Query Cache invalidated: schemas/core');
+      }
+
+      // Add actual solution logs
+      logs.forEach((log, index) => {
+        setTimeout(() => {
+          // Alternating warning / info / debug styles to look authentic
+          const level = index === 0 ? 'warn' : (index % 2 === 0 ? 'debug' : 'info');
+          // Parse potential mock levels
+          let cleanLog = log;
+          let levelOverride = level;
+          if (log.startsWith('[INFO]')) {
+            cleanLog = log.replace('[INFO]', '').trim();
+            levelOverride = 'info';
+          } else if (log.startsWith('[WARN]')) {
+            cleanLog = log.replace('[WARN]', '').trim();
+            levelOverride = 'warn';
+          } else if (log.startsWith('[DEBUG]')) {
+            cleanLog = log.replace('[DEBUG]', '').trim();
+            levelOverride = 'debug';
+          }
+          appendLine(levelOverride, cleanLog);
+        }, index * 250); // Small delay to animate output lines
+      });
+    }
+
+    // Initialize
+    initTheme('console');
+    connectWebSocket();
+  </script>
+</body>
+</html>

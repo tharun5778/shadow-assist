@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShadowAssist Overlay</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Overlay specific layout overrides */
+    body {
+      background: rgba(10, 11, 13, 0.85); /* Translucent background */
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      height: 100vh;
+      width: 100vw;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .overlay-app-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+
+    /* Draggable Title Bar */
+    .overlay-titlebar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(21, 24, 33, 0.6);
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      -webkit-app-region: drag; /* Makes the title bar draggable */
+      user-select: none;
+    }
+
+    .overlay-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .overlay-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      -webkit-app-region: no-drag; /* Makes buttons interactive */
+    }
+
+    .btn-control {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-smooth);
+      cursor: pointer;
+    }
+
+    .btn-control:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    .btn-control.btn-close:hover {
+      background: var(--accent-red);
+      color: white;
+    }
+
+    /* Content Area */
+    .overlay-content {
+      flex-grow: 1;
+      overflow-y: auto;
+      padding: 1rem;
+    }
+
+    /* Action bar without microphonce button for overlay view */
+    .overlay-action-bar {
+      padding: 0.75rem 1rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(10, 11, 13, 0.6);
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .overlay-status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      padding: 0.25rem 1rem;
+      background: rgba(5, 6, 8, 0.4);
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+  </style>
+</head>
+<body>
+  <div class="overlay-app-container">
+    
+    <!-- Draggable Header -->
+    <div class="overlay-titlebar">
+      <div class="overlay-title">
+        <div class="logo-glow" style="width: 8px; height: 8px;"></div>
+        <span>ShadowAssist Overlay</span>
+      </div>
+      <div class="overlay-controls">
+        <div id="connection-status" class="badge badge-disconnected" style="font-size: 0.65rem; padding: 0.15rem 0.5rem;">Offline</div>
+        <button id="btn-minimize" class="btn-control">—</button>
+        <button id="btn-close" class="btn-control btn-close">×</button>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" style="text-align: center; margin: auto 0; padding: 2rem 1rem;">
+      <div style="font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.5;">📡</div>
+      <h2 style="font-size: 1.05rem; margin-bottom: 0.5rem; color: #fff;">Waiting for clipboard...</h2>
+      <p style="font-size: 0.8rem; color: var(--text-muted); max-width: 240px; margin: 0 auto;">
+        Copy a coding problem description (Cmd+C) in any browser or document window.
+      </p>
+    </div>
+
+    <!-- Active Question Preview drawer -->
+    <div id="question-box" class="question-preview" style="display: none; margin: 0.75rem 1rem 0 1rem; font-size: 0.8rem;">
+      <!-- Active Question Text will go here -->
+    </div>
+
+    <!-- Active Hints / Solution Container -->
+    <div id="solution-container" class="overlay-content" style="display: none;">
+      
+      <!-- Time / Space Complexity -->
+      <section class="content-section">
+        <div class="complexity-box">
+          <div class="comp-badge" style="padding: 0.5rem;">
+            <span class="label" style="font-size: 0.6rem;">Time Complexity</span>
+            <span class="val" id="time-complexity" style="font-size: 0.85rem;">O(N)</span>
+          </div>
+          <div class="comp-badge" style="padding: 0.5rem;">
+            <span class="label" style="font-size: 0.6rem;">Space Complexity</span>
+            <span class="val" id="space-complexity" style="font-size: 0.85rem;">O(1)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Talking Points / Approach -->
+      <section class="glass-card content-section" style="padding: 1rem; border-radius: 12px;">
+        <h2 class="card-title" style="font-size: 0.8rem; margin-bottom: 0.75rem;">Optimal Approach</h2>
+        <ul class="approach-list" id="approach-points" style="font-size: 0.85rem;">
+          <li>Use Two-Pointer approach.</li>
+        </ul>
+      </section>
+
+      <!-- Code Snippet -->
+      <section class="content-section">
+        <div class="code-container">
+          <div class="code-header" style="padding: 0.4rem 0.8rem;">
+            <button id="btn-type" class="pill" style="background: rgba(139, 92, 246, 0.15); color: #c084fc; border-color: rgba(139, 92, 246, 0.3); font-weight: 600; padding: 0.25rem 0.6rem; font-size: 0.7rem;">✍️ Auto-Type</button>
+            <div class="lang-selector-pills" id="lang-pills">
+              <button class="pill active" data-lang="python">PY</button>
+              <button class="pill" data-lang="javascript">JS</button>
+              <button class="pill" data-lang="cpp">C++</button>
+              <button class="pill" data-lang="java">JV</button>
+            </div>
+          </div>
+          <pre class="code-box"><code id="code-content" style="font-size: 0.78rem;"># Loading code...</code></pre>
+        </div>
+      </section>
+
+      <!-- Interviewer Follow-ups -->
+      <section class="glass-card content-section" style="padding: 1rem; border-radius: 12px; margin-bottom: 0;">
+        <h2 class="card-title" style="font-size: 0.8rem; margin-bottom: 0.75rem;">Follow-ups</h2>
+        <ul class="approach-list" id="follow-up-points" style="font-size: 0.8rem;">
+          <li>Q: ...</li>
+        </ul>
+      </section>
+
+    </div>
+
+    <!-- Action Bar -->
+    <div class="overlay-action-bar">
+      <button id="btn-capture-screen" class="btn-action btn-action-clear" style="padding: 0.6rem; font-size: 0.825rem; background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); border-color: rgba(59, 130, 246, 0.3);">
+        <span class="icon">📸</span> Screen
+      </button>
+      <button id="btn-capture-region" class="btn-action btn-action-clear" style="padding: 0.6rem; font-size: 0.825rem; background: rgba(16, 185, 129, 0.15); color: var(--accent-neon); border-color: rgba(16, 185, 129, 0.3);">
+        <span class="icon">✂️</span> Region
+      </button>
+      <button id="btn-clear" class="btn-action btn-action-clear" style="padding: 0.6rem; font-size: 0.825rem; flex: 0.5;">
+        <span class="icon">🗑️</span> Clear
+      </button>
+    </div>
+
+    <!-- Status Bar info -->
+    <div class="overlay-status-bar">
+      <span>Shortcut: Cmd+Opt+H to Toggle Hide</span>
+      <span>Gemini 2.5 Flash</span>
+    </div>
+
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // Bind native Electron controls
+    try {
+      const { ipcRenderer } = require('electron');
+      
+      document.getElementById('btn-close').addEventListener('click', () => {
+        window.close();
+      });
+
+      document.getElementById('btn-minimize').addEventListener('click', () => {
+        // Since we are running in renderer, we can minimize window using standard remote or since window.close works, standard window minimization can be triggered.
+        // In Node integration we can grab the current browser window directly:
+        const { BrowserWindow } = require('electron').remote || require('electron');
+        // Let's use the API or standard minimize:
+        const currentWindow = require('electron').webFrame ? require('electron').BrowserWindow : null;
+        // Wait, standard electron allows ipc call or we can use the main window directly:
+        // Actually, ipcRenderer can send a minimize request or we can use:
+        // window.minimize is not standard, let's close or hide it instead, or use a simple BrowserWindow call if remote is active.
+        // To be safe and simple, the close button quits, and standard shortcut Cmd+Opt+H toggles visibility. 
+        // We can make minimize hide the window:
+        const win = require('electron').remote ? require('electron').remote.getCurrentWindow() : null;
+        if (win) {
+          win.minimize();
+        } else {
+          // Fallback: hide window via window.blur() or let it close
+          window.close();
+        }
+      });
+    } catch (e) {
+      console.warn('Native Electron window controls not available in web browser mode.');
+    }
+  </script>
+</body>
+</html>
